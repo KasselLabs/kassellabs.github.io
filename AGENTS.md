@@ -29,3 +29,6 @@ exact CI selectors. `npm run test:runtime` checks the supported security floors.
   Sharp adapter under `tools/sharp-codecs`. Keep both explicit overrides and
   the Sharp version aligned. Run `npm test` with lifecycle hooks disabled
   to check the checkout contract and real Gatsby JPEG and PNG processing.
+- Apply private cache and referrer headers to the entire upload route, including
+  the static directory URL with a trailing slash. Keep checkout referrers at
+  origin level for the embedded payment flow.
