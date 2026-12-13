@@ -81,7 +81,7 @@ const UploadForm = ({ location }) => {
     <Layout>
       <SEO
         title="Upload Video"
-        meta={[{
+        meta={[{ name: 'referrer', content: 'no-referrer' }, {
           property: 'og:url',
           content: 'https://kassellabs.io/',
         }]}

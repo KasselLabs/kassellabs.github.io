@@ -186,3 +186,16 @@ test('stop on upstream errors, retaining password on storage-only denial', async
     /offline/,
   );
 });
+
+test('private upload headers include the bare route, directory and static HTML', () => {
+  const { headers } = require('./vercel.json');
+  for (const path of ['/upload-video', '/upload-video/', '/upload-video/index.html']) {
+    const matched = headers.filter((rule) => new RegExp('^' + rule.source + '$').test(path));
+    const policy = new Map(
+      matched.flatMap((rule) => rule.headers.map(({ key, value }) => [key.toLowerCase(), value]))
+    );
+    assert.equal(policy.get('cache-control'), 'private, no-store', path);
+    assert.equal(policy.get('referrer-policy'), 'no-referrer', path);
+    assert.equal(policy.get('x-content-type-options'), 'nosniff', path);
+  }
+});

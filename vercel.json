@@ -8,7 +8,7 @@
       ]
     },
     {
-      "source": "/upload-video/:path*",
+      "source": "/upload-video(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
