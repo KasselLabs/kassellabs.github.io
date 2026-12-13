@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
-import queryString from 'query-string';
 import PropTypes from 'prop-types';
+import { buildQuery } from '../delivery';
 
 import './PaymentForm.styl';
 
 export default function PaymentForm({ params = {}, iframeRef }) {
   const paramsString = useMemo(() => (
-    queryString.stringify(params)
+    buildQuery(params)
   ), [params]);
 
   return (

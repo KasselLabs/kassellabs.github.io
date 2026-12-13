@@ -14,3 +14,18 @@ use `npm ci --ignore-scripts` for isolated checks and never run them as a test.
 (and direct mirror sync) on unsupported or unpatched Node. Older npm 6 can
 ignore root engine constraints during `ci`; keep these executable guards and
 exact CI selectors. `npm run test:runtime` checks the supported security floors.
+
+## Checkout and delivery
+
+- Authenticate a payment completion against the current checkout iframe and the
+  configured HTTPS origin. Only a successful, finite amount (including zero)
+  and three-letter currency go to analytics. A browser message changes the
+  page only. Payment status is decided on the server.
+- Keep API requests and signed uploads separate. Bind the file to the expected
+  intro and HTTPS storage path. Staff authorization goes to the API only.
+  Keep the password in memory during retries and clear it after a successful
+  upload. Consume and remove the previous local cache on first use.
+- Both legacy imagemin plugin entry points deliberately resolve to the local
+  Sharp adapter under `tools/sharp-codecs`. Keep both explicit overrides and
+  the Sharp version aligned. Run `npm test` with lifecycle hooks disabled
+  to check the checkout contract and real Gatsby JPEG and PNG processing.

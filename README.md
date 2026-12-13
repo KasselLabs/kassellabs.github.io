@@ -1,22 +1,34 @@
-# Kassel Labs Website
+# Kassel Labs predecessor website
 
-[http://kassellabs.io](http://kassellabs.io)
+This Gatsby project publishes the [legacy storefront](https://kassellabs-github-io.vercel.app/)
+from `main` on Vercel. The primary site lives in `KasselLabs/kassellabs.io`.
+The blog mirror on `engineering-pages` has a separate build with patched Node 22.
 
-Use Node.js 24.22.1 or a newer patch within major 24 (`nvm use`).
-The blog-mirror workflow builds `engineering-pages` with patched Node 22.
-Rebuild artifacts after runtime updates; this is the predecessor website.
+## Local checks
 
-## Deploy Steps
+Use `nvm use` for Node 24.22.1 or a later security patch within major 24.
+Keep optional npm dependencies enabled for Sharp's platform binaries.
 
-Follow these steps:
+```sh
+npm ci --ignore-scripts
+npm test
+```
 
-1. Development should commit to `develop` branch.
-2. Then, pull request to `master-pre-build` branch.
-3. Once merged, it will deploy to `master` branch.
+These checks use local fixtures and require no production credentials or live
+catalog. A normal deployment fetches the public intro catalog during install
+and reads published blog entries from Sanity at build time. Run ESLint with
+a local fixture at `src/contants/intros.json` or an existing generated catalog.
+Keep that file out of Git.
 
-## Environment Variables
+## Deployment configuration
 
-Setup the environment variables in a `.env` file.
+- Set `GATSBY_KASSEL_API_URL` to the HTTPS origin of the storefront API.
+- Set `GATSBY_PAYMENT_PAGE_URL` to the HTTPS checkout URL. The checkout must
+  recognize this storefront's exact parent origin.
+- Use the existing Sanity project settings and server-only read token for blog
+  data. Public Gatsby variables are compiled into browser assets.
 
-- **SANITY_TOKEN** : Token for reading data in Sanity.
-- **FACEBOOK_PIXEL**: Id for Facebook Pixel
+Staff can enter the upload password in the page. It stays in memory during
+the transfer and retries. The legacy saved value is consumed once and removed.
+The signed storage destination must match the API's bucket and intro path.
+If storage moves, update the destination check and its tests together.

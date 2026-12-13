@@ -17,6 +17,7 @@ import Paragraph from '../components/Paragraph';
 import PaymentForm from '../components/PaymentForm';
 import useIntroData from '../hooks/useIntroData';
 import { internalPath } from '../contants/paths';
+import { acceptPayment } from '../delivery';
 
 const PurchasePage = ({ location }) => {
   const iframeRef = useRef();
@@ -44,33 +45,22 @@ const PurchasePage = ({ location }) => {
   }), [introData, price]);
 
   useEffect(() => {
-    if (!iframeRef.current) {
-      return () => {};
-    }
-
-    const onPaymentFinished = (event) => {
-      const { data } = event;
-
-      if (data?.type !== 'payment') {
-        return;
-      }
-
-      if (window.dataLayer) {
-        window.dataLayer.push({
-          event: 'purchase',
-          value: data.payload.finalAmount,
-          currency: data.payload.currency,
-        });
-      }
-      navigate(internalPath('purchaseDetails', {
-        intro: introData.id,
-      }));
-    };
+    if (!iframeRef.current || !introData) return () => {};
+    const onPaymentFinished = acceptPayment(
+      iframeRef.current,
+      process.env.GATSBY_PAYMENT_PAGE_URL,
+      ({ finalAmount, currency }) => {
+        if (Array.isArray(window.dataLayer)) {
+          window.dataLayer.push({ event: 'purchase', value: finalAmount, currency });
+        }
+        navigate(internalPath('purchaseDetails', { intro: introData.id }));
+      },
+    );
     window.addEventListener('message', onPaymentFinished);
     return () => {
       window.removeEventListener('message', onPaymentFinished);
     };
-  }, [iframeRef.current, introData]);
+  }, [introData]);
 
   if (!introData) {
     return null;
@@ -138,7 +128,7 @@ const PurchasePage = ({ location }) => {
             }
 
             return (
-              <div className="field" style={{ opacity: 1 }}>
+              <div key={field.id} className="field" style={{ opacity: 1 }}>
                 <div className="ui checked checkbox">
                   <input
                     id={field.id}
@@ -195,6 +185,7 @@ const PurchasePage = ({ location }) => {
             </small>
           </Paragraph>
           <PaymentForm
+            key={introData.id}
             iframeRef={iframeRef}
             params={paymentParams}
           />

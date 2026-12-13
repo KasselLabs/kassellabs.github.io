@@ -16,6 +16,7 @@ import Layout from '../components/Layout';
 import SEO from '../components/SEO';
 import Title from '../components/Title';
 import kasselApi from '../kasselApi';
+import { validIntroId } from '../delivery';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import OTHER_INTROS from '../contants/intros.json';
 import { internalPath } from '../contants/paths';
@@ -47,7 +48,7 @@ const PurchaseIntro = ({ pathContext: { slug }, location }) => {
   }, [location]);
 
   useEffect(() => {
-    if (!introId) {
+    if (!validIntroId(introId)) {
       return;
     }
 
