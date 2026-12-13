@@ -1,5 +1,5 @@
 import get from 'lodash/get';
-import queryString from 'query-string';
+import { buildQuery } from '../delivery';
 import OTHER_INTROS from './intros.json';
 
 const internalPaths = {
@@ -43,7 +43,7 @@ const getPath = ({ pathName, query, paths }) => {
   }
 
   if (query) {
-    return `${path}?${queryString.stringify(query)}`;
+    return `${path}?${buildQuery(query)}`;
   }
 
   return path;

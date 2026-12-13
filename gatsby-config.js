@@ -34,7 +34,6 @@ module.exports = {
       },
     },
     'gatsby-plugin-offline',
-    'gatsby-mdx',
     {
       resolve: 'gatsby-plugin-google-tagmanager',
       options: {

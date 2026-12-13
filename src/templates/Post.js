@@ -4,7 +4,6 @@ import PropTypes from 'prop-types';
 import Image from 'gatsby-image';
 import moment from 'moment';
 import { Container } from 'semantic-ui-react';
-import queryString from 'query-string';
 
 import Layout from '../components/Layout';
 import SEO from '../components/SEO';
@@ -45,7 +44,9 @@ const Post = ({ data }) => {
   if (mainImage) {
     // get url params
     const queryParams = mainImage.asset.fluid.src.replace(/.*\?/, '?');
-    const { w, h } = queryString.parse(queryParams);
+    const params = new URLSearchParams(queryParams);
+    const w = params.get('w');
+    const h = params.get('h');
 
     metaTagImage = [
       { property: 'og:image', content: mainImage.asset.fluid.src },

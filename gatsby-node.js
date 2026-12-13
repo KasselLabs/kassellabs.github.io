@@ -41,3 +41,8 @@ exports.createPages = async ({ actions, graphql }) => {
     });
   });
 };
+
+// Keep production source maps out of the public static export.
+exports.onCreateWebpackConfig = ({ stage, actions }) => {
+  if (stage === 'build-javascript') actions.setWebpackConfig({ devtool: false });
+};

@@ -2,6 +2,7 @@ import {
   useMemo, useState, useEffect,
 } from 'react';
 import kasselApi from '../kasselApi';
+import { validIntroId } from '../delivery';
 import OTHER_INTROS from '../contants/intros.json';
 
 export default function useIntroData(introId, { onNotFound }) {
@@ -24,25 +25,24 @@ export default function useIntroData(introId, { onNotFound }) {
   }, [intro, introData, checkedOptionals]);
 
   useEffect(() => {
-    if (!introId) {
-      return;
+    let active = true;
+    if (validIntroId(introId)) {
+      kasselApi.request({
+        url: `/api/intro/${introId}`,
+      }).then((response) => {
+        if (active && response.data?.id === introId) setIntroData(response.data);
+      }).catch((error) => {
+        if (active && error.response?.status === 404 && onNotFound) onNotFound();
+      });
+    } else if (introId && onNotFound) {
+      onNotFound();
     }
-
-    kasselApi.request({
-      url: `/api/intro/${introId}`,
-    }).then((response) => {
-      setIntroData(response.data);
-    }).catch((error) => {
-      const is404 = error.response?.status === 404;
-      if (is404 && onNotFound) {
-        onNotFound();
-      }
-    });
+    return () => { active = false; };
   }, [introId]);
 
   return {
     intro,
-    introData,
+    introData: introData?.id === introId ? introData : null,
     price,
   };
 }

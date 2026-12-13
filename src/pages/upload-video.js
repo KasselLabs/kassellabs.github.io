@@ -1,4 +1,3 @@
-/* eslint-disable no-alert */
 import React, {
   useRef,
   useMemo,
@@ -13,51 +12,20 @@ import {
   Button,
 } from 'semantic-ui-react';
 import { navigate } from 'gatsby';
-import axios from 'axios';
 
 import Layout from '../components/Layout';
 import SEO from '../components/SEO';
 import Title from '../components/Title';
 import Paragraph from '../components/Paragraph';
 import useIntroData from '../hooks/useIntroData';
-import kasselApi from '../kasselApi';
+import { readUploadPassword, uploadVideo } from '../delivery';
 
-const LOCAL_STORAGE_PASSWORD_KEY = 'uploadVideoPassword';
-
-const getSignedUploadURL = async (id, password) => {
-  const response = await kasselApi.request({
-    url: `/api/intro/get-signed-upload-url/${id}`,
-    method: 'GET',
-    headers: {
-      secret: password,
-    },
-  });
-  return response.data.uploadPath;
-};
-
-const notifyUploadFinished = async (id, password) => kasselApi.request({
-  url: `/api/intro/notify-upload-finished/${id}`,
-  method: 'POST',
-  headers: {
-    secret: password,
-  },
-});
-
-const uploadFile = async (uploadURL, file) => {
-  const params = new URLSearchParams(uploadURL);
-
-  await axios.put(uploadURL, file, {
-    crossDomain: true,
-    headers: {
-      'Content-Type': params.get('Content-Type'),
-      'X-AMZ-ACL': params.get('x-amz-acl'),
-    },
-  });
-};
-
-const PurchasePage = ({ location }) => {
+const UploadForm = ({ location }) => {
   const fileInputRef = useRef(null);
-  const [password, setPassword] = useState(null);
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [retryFile, setRetryFile] = useState(null);
+  const passwordRef = useRef(null);
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const introId = useMemo(() => {
@@ -75,17 +43,35 @@ const PurchasePage = ({ location }) => {
   });
 
   useEffect(() => {
-    const localStoragePassword = localStorage.getItem(LOCAL_STORAGE_PASSWORD_KEY);
-    if (localStoragePassword) {
-      setPassword(localStoragePassword);
-      return;
-    }
+    setPassword(readUploadPassword(window));
+  }, []);
 
-    // eslint-disable-next-line no-alert
-    const promptPassword = prompt('Type your upload video password:');
-    setPassword(promptPassword);
-    localStorage.setItem(LOCAL_STORAGE_PASSWORD_KEY, promptPassword);
-  }, [password]);
+  const submitVideo = async (file) => {
+    if (!file || !password || success || loading) return;
+    setError('');
+    setLoading(true);
+    try {
+      await uploadVideo(window.fetch.bind(window), process.env.GATSBY_KASSEL_API_URL,
+        introId, password, file);
+      setSuccess(true);
+      setRetryFile(null);
+      setPassword('');
+    } catch (uploadError) {
+      setRetryFile(file);
+      if (uploadError.unauthorized) {
+        setPassword('');
+        setError('Please check your upload password and try again.');
+      } else {
+        setError('Upload failed. Check your connection and try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!loading && error && !password && passwordRef.current) passwordRef.current.focus();
+  }, [loading, error, password]);
 
   if (!introData) {
     return null;
@@ -125,7 +111,9 @@ const PurchasePage = ({ location }) => {
         <Form
           onSubmit={(event) => {
             event.preventDefault();
-            // Ignore submission
+            if (loading || success || !password) return;
+            if (retryFile) submitVideo(retryFile);
+            else fileInputRef.current.click();
           }}
         >
           <FormField>
@@ -151,7 +139,7 @@ const PurchasePage = ({ location }) => {
             }
 
             return (
-              <div className="field" style={{ opacity: 1 }}>
+              <div key={field.id} className="field" style={{ opacity: 1 }}>
                 <div className="ui checked checkbox">
                   <input
                     id={field.id}
@@ -196,6 +184,24 @@ const PurchasePage = ({ location }) => {
 
             return null;
           })}
+          {!success && (
+            <FormField>
+              <label htmlFor="upload-password">
+                Upload password
+                <input
+                  id="upload-password"
+                  ref={passwordRef}
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  disabled={loading}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </label>
+            </FormField>
+          )}
+          {error && <p role="alert">{error}</p>}
           <div style={{
             display: 'flex',
             flexDirection: 'column',
@@ -207,14 +213,16 @@ const PurchasePage = ({ location }) => {
               primary
               size="huge"
               loading={loading}
-              type="button"
-              disabled={success}
-              onClick={async () => {
-                fileInputRef.current.click();
-              }}
+              type="submit"
+              disabled={!password || loading || success}
             >
-              Upload
+              {retryFile ? 'Retry upload' : 'Upload'}
             </Button>
+            {retryFile && !loading && (
+              <Button type="button" onClick={() => fileInputRef.current.click()}>
+                Choose another video
+              </Button>
+            )}
             {success && (
               <Paragraph>
                 Thanks! Your video has been received.
@@ -227,41 +235,11 @@ const PurchasePage = ({ location }) => {
           type="file"
           hidden
           accept=".mp4"
-          onChange={async (event) => {
-            const file = event.target.files[0];
+          onChange={(event) => {
+            const [file] = event.target.files;
             // eslint-disable-next-line no-param-reassign
-            event.target.value = null;
-
-            if (!file) {
-              return;
-            }
-
-            try {
-              setLoading(true);
-              const url = await getSignedUploadURL(introId, password);
-              await uploadFile(url, file);
-              await notifyUploadFinished(introId, password);
-              setSuccess(true);
-            } catch (uploadError) {
-              if (uploadError.response.status === 403) {
-                alert('Unauthorized, please re-type your password');
-
-                // Clear the user password, wait for the password to be re-typed
-                // and auto-submit afterwards
-                setTimeout(() => {
-                  localStorage.removeItem(LOCAL_STORAGE_PASSWORD_KEY);
-                  setPassword(null);
-
-                  setTimeout(() => {
-                    document.querySelector('#upload-button').click();
-                  }, 500);
-                }, 200);
-                return;
-              }
-              alert('Upload failed. Check your connection and try again.');
-            } finally {
-              setLoading(false);
-            }
+            event.target.value = '';
+            submitVideo(file);
           }}
         />
       </Container>
@@ -269,8 +247,13 @@ const PurchasePage = ({ location }) => {
   );
 };
 
-PurchasePage.propTypes = {
+// Reset password, file and pending state when navigating between intros.
+const PurchasePage = ({ location }) => <UploadForm key={location.search} location={location} />;
+
+UploadForm.propTypes = {
   location: PropTypes.object,
 };
+
+PurchasePage.propTypes = UploadForm.propTypes;
 
 export default PurchasePage;
